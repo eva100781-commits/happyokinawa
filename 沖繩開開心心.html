@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>沖繩開開心心之旅 🌺</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        muji: { bg: '#F5F5F0', card: '#FFFFFF', text: '#5C4E43', light: '#9E948B', accent: '#D6C5B3' },
+                        okinawa: { blue: '#4A90E2', coral: '#FF7F50', teal: '#2DD4BF' }
+                    },
+                    fontFamily: { sans: ['"Noto Sans TC"', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #F5F5F0; color: #5C4E43; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .banner-curve {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 30px;
+            background-color: #F5F5F0;
+            border-top-left-radius: 30px; border-top-right-radius: 30px;
+        }
+        /* 自訂打勾方塊的顏色 */
+        input[type="checkbox"] { accent-color: #2DD4BF; }
+    </style>
+</head>
+<body>
+
+<div id="app" class="min-h-screen pb-20">
+    <div class="relative w-full h-[250px] bg-cover bg-center" style="background-image: url('沖繩開開心心.jpg'); background-color: #cce0ff;">
+        <div class="banner-curve"></div>
+        <div class="absolute right-4 bottom-8 flex space-x-2 z-10 bg-white/90 backdrop-blur-sm p-2 rounded-full shadow-md">
+            <button @click="currentTab = 'itinerary'" :class="currentTab === 'itinerary' ? 'text-okinawa-blue' : 'text-muji-light'" class="w-10 h-10 rounded-full flex items-center justify-center transition"><i class="fas fa-map-marker-alt text-xl"></i></button>
+            <button @click="currentTab = 'luggage'" :class="currentTab === 'luggage' ? 'text-okinawa-teal' : 'text-muji-light'" class="w-10 h-10 rounded-full flex items-center justify-center transition"><i class="fas fa-suitcase-rolling text-xl"></i></button>
+            <button @click="currentTab = 'info'" :class="currentTab === 'info' ? 'text-okinawa-blue' : 'text-muji-light'" class="w-10 h-10 rounded-full flex items-center justify-center transition"><i class="fas fa-info-circle text-xl"></i></button>
+            <button @click="currentTab = 'shopping'" :class="currentTab === 'shopping' ? 'text-okinawa-coral' : 'text-muji-light'" class="w-10 h-10 rounded-full flex items-center justify-center transition"><i class="fas fa-shopping-basket text-xl"></i></button>
+            <button @click="currentTab = 'expenses'" :class="currentTab === 'expenses' ? 'text-yellow-500' : 'text-muji-light'" class="w-10 h-10 rounded-full flex items-center justify-center transition"><i class="fas fa-yen-sign text-xl"></i></button>
+        </div>
+    </div>
+
+    <div class="-mt-4 relative z-0 px-4">
+        
+        <div v-if="currentTab === 'itinerary'">
+            <div class="flex space-x-4 overflow-x-auto no-scrollbar py-2 mb-4">
+                <div v-for="day in days" :key="day.date" @click="selectedDate = day.date" 
+                     :class="selectedDate === day.date ? 'bg-muji-text text-white' : 'bg-white text-muji-text'"
+                     class="flex flex-col items-center justify-center min-w-[70px] h-[80px] rounded-2xl shadow-sm cursor-pointer transition">
+                    <span class="text-xl font-bold">{{ day.weekday }}</span>
+                    <span class="text-sm">{{ day.displayDate }}</span>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 shadow-sm mb-4 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-sun text-yellow-400 text-3xl"></i>
+                    <div>
+                        <p class="text-sm text-muji-light">那霸市 ☀️ 今日天氣</p>
+                        <p class="font-bold">晴朗無雲 🌊</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-2xl font-bold text-muji-text">22°C</p>
+                    <p class="text-xs text-muji-light">體感 24°C</p>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div v-for="(item, index) in filteredItinerary" :key="index">
+                    <div v-if="item.transit" class="flex items-center justify-center py-2 text-muji-light text-sm space-x-2">
+                        <i :class="item.transitIcon"></i><span>{{ item.transit }}</span><i class="fas fa-arrow-down opacity-50"></i>
+                    </div>
+
+                    <div v-if="item.type === 'flight'" class="bg-okinawa-blue text-white rounded-2xl p-5 shadow-sm relative overflow-hidden">
+                        <div class="absolute right-[-20px] top-[-20px] opacity-20"><i class="fas fa-plane text-8xl"></i></div>
+                        <p class="text-xs bg-white/20 inline-block px-2 py-1 rounded mb-2">{{ item.time }}</p>
+                        <h3 class="text-xl font-bold mb-1">{{ item.title }} ✈️</h3>
+                        <p class="text-sm opacity-90">{{ item.desc }}</p>
+                    </div>
+
+                    <div v-else class="bg-white rounded-2xl p-4 shadow-sm border-l-4 border-okinawa-blue relative">
+                        <span class="absolute top-4 right-4 text-xs px-2 py-1 bg-muji-bg text-muji-light rounded-md">{{ item.category }}</span>
+                        <p class="text-okinawa-blue font-bold mb-1">{{ item.time }}</p>
+                        <h3 class="text-lg font-bold text-muji-text mb-2">{{ item.title }}</h3>
+                        <div class="space-y-1 text-sm text-muji-light mb-4">
+                            <p v-if="item.duration"><i class="far fa-clock w-5 text-center"></i> 停留: {{ item.duration }}</p>
+                            <p v-if="item.ticket"><i class="fas fa-ticket-alt w-5 text-center"></i> 門票: {{ item.ticket }}</p>
+                            <p v-if="item.desc"><i class="fas fa-info-circle w-5 text-center"></i> {{ item.desc }}</p>
+                        </div>
+                        <a v-if="item.nav" :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(item.nav)" target="_blank" class="w-full block text-center bg-muji-bg hover:bg-muji-accent text-muji-text py-2 rounded-xl transition text-sm font-bold">
+                            <i class="fas fa-location-arrow mr-1"></i> Google 導航
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div v-if="currentTab === 'luggage'">
+            <div class="bg-white rounded-2xl p-4 shadow-sm mb-4 flex justify-between items-center">
+                <h2 class="font-bold text-lg text-muji-text">行李清單 🧳</h2>
+                <span class="text-sm text-muji-light bg-muji-bg px-3 py-1 rounded-full">已準備: {{ luggageList.filter(i => i.checked).length }} / {{ luggageList.length }}</span>
+            </div>
+
+            <div v-if="luggageList.length === 0" class="flex flex-col items-center justify-center py-16 text-muji-light">
+                <div class="text-5xl mb-3">🧳🦁</div>
+                <p>行李箱還空空的，快點擊右下角新增吧！</p>
+            </div>
+
+            <div class="space-y-2">
+                <div v-for="(item, index) in luggageList" :key="index" class="bg-white rounded-xl p-4 shadow-sm flex justify-between items-center transition duration-300" :class="{'opacity-60 bg-gray-50': item.checked}">
+                    <label class="flex items-center space-x-4 flex-1 cursor-pointer">
+                        <input type="checkbox" v-model="item.checked" class="w-5 h-5 rounded border-gray-300">
+                        <span :class="{'line-through text-muji-light': item.checked}" class="font-bold text-muji-text text-lg">{{ item.name }}</span>
+                    </label>
+                    <button @click="removeLuggage(index)" class="text-gray-300 hover:text-red-500 transition px-2 text-lg"><i class="fas fa-trash-alt"></i></button>
+                </div>
+            </div>
+            <button @click="showAddLuggage = true" class="fixed bottom-6 right-6 w-14 h-14 bg-okinawa-teal text-white rounded-full shadow-lg text-2xl z-50"><i class="fas fa-plus"></i></button>
+        </div>
+
+        <div v-if="currentTab === 'info'" class="space-y-4">
+            <div class="bg-white rounded-2xl p-5 shadow-sm">
+                <h3 class="font-bold text-lg mb-3 flex items-center"><i class="fas fa-exchange-alt text-okinawa-coral mr-2"></i> 匯率換算 💰</h3>
+                <div class="flex items-center space-x-2">
+                    <div class="flex-1"><label class="text-xs text-muji-light">日幣 (JPY)</label><input v-model="jpy" @input="calcTwd" type="number" class="w-full bg-muji-bg rounded-lg p-2 mt-1 focus:outline-none focus:ring-2 focus:ring-okinawa-blue"></div>
+                    <i class="fas fa-equals mt-5 text-muji-light"></i>
+                    <div class="flex-1"><label class="text-xs text-muji-light">台幣 (TWD)</label><input v-model="twd" @input="calcJpy" type="number" class="w-full bg-muji-bg rounded-lg p-2 mt-1 focus:outline-none focus:ring-2 focus:ring-okinawa-blue"></div>
+                </div>
+                <p class="text-xs text-right mt-2 text-muji-light">目前設定匯率: 0.213</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm">
+                <h3 class="font-bold text-lg mb-3 flex items-center"><i class="fas fa-bed text-okinawa-blue mr-2"></i> 住宿資訊 🏨</h3>
+                <p class="font-bold">民宿 (101號房)</p>
+                <p class="text-sm text-muji-light mt-1">〒900-0015 沖繩縣那霸市久茂地2丁目17-5</p>
+                <a href="https://www.google.com/maps/search/?api=1&query=那覇市久茂地2丁目17-5" target="_blank" class="mt-3 inline-block bg-muji-bg px-4 py-2 rounded-xl text-sm font-bold">開啟導航</a>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm">
+                <h3 class="font-bold text-lg mb-3 flex items-center"><i class="fas fa-car-side text-muji-text mr-2"></i> 包車資訊 🚘</h3>
+                <ul class="text-sm space-y-2 mb-3">
+                    <li><strong>3/14</strong>: 9人座 6小時 (日文司機)</li><li><strong>3/15 & 3/16</strong>: 9人座 10小時 (日文司機)</li>
+                </ul>
+                <div class="bg-muji-bg p-3 rounded-lg text-xs space-y-1 text-muji-text">
+                    <p>• 小費不強制</p>
+                    <p>• 高速/停車費自理 (預收¥1000/人)</p>
+                    <p>• 超時費: ¥6000/小時</p>
+                    <p>• 深夜費(21:00後): ¥2000/小時</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm">
+                <h3 class="font-bold text-lg mb-3 flex items-center"><i class="fas fa-plane-departure text-okinawa-blue mr-2"></i> 航班資訊 ✈️</h3>
+                <div class="border-b border-dashed border-gray-300 pb-3 mb-3">
+                    <span class="text-xs bg-okinawa-blue text-white px-2 py-1 rounded">去程 3/14</span>
+                    <div class="flex justify-between items-center mt-2"><div class="text-center"><p class="text-2xl font-bold">TPE</p><p class="text-xs">06:35</p></div><div class="flex-1 px-4 text-center text-muji-light text-xs"><i class="fas fa-plane text-okinawa-blue"></i><p>IT230 (虎航)</p></div><div class="text-center"><p class="text-2xl font-bold">OKA</p><p class="text-xs">08:55</p></div></div>
+                </div>
+                <div>
+                    <span class="text-xs bg-okinawa-coral text-white px-2 py-1 rounded">回程 3/17</span>
+                    <div class="flex justify-between items-center mt-2"><div class="text-center"><p class="text-2xl font-bold">OKA</p><p class="text-xs">13:45 報到</p></div><div class="flex-1 px-4 text-center text-muji-light text-xs"><i class="fas fa-plane text-okinawa-coral"></i><p>JX303 (星宇)</p></div><div class="text-center"><p class="text-2xl font-bold">RMQ</p><p class="text-xs">17:35</p></div></div>
+                </div>
+            </div>
+            <div class="bg-[#FFEEEE] rounded-2xl p-5 shadow-sm">
+                <h3 class="font-bold text-lg text-red-600 mb-2"><i class="fas fa-exclamation-triangle mr-2"></i> 緊急聯絡 🚨</h3>
+                <p class="text-sm">報警 (警察局): <strong>110</strong></p>
+                <p class="text-sm">救護車/火警: <strong>119</strong></p>
+            </div>
+        </div>
+
+        <div v-if="currentTab === 'shopping'">
+            <div v-if="shoppingList.length === 0" class="flex flex-col items-center justify-center py-16 text-muji-light">
+                <div class="text-5xl mb-3 opacity-80">🛍️🍍</div>
+                <p>清單空空如也，點擊右下角新增吧！</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div v-for="(item, index) in shoppingList" :key="index" class="bg-white rounded-2xl p-3 shadow-sm relative">
+                    <button @click="removeShopping(index)" class="absolute -top-2 -right-2 w-7 h-7 bg-white rounded-full flex items-center justify-center text-red-500 shadow-md border border-gray-100 z-10"><i class="fas fa-times"></i></button>
+                    <div class="w-full h-24 bg-muji-bg rounded-xl flex items-center justify-center mb-2 overflow-hidden">
+                        <img v-if="item.img" :src="item.img" class="object-cover w-full h-full">
+                        <i v-else class="fas fa-camera text-muji-light text-2xl"></i>
+                    </div>
+                    <p class="font-bold text-sm text-center truncate">{{ item.name }}</p>
+                </div>
+            </div>
+            <button @click="showAddShopping = true" class="fixed bottom-6 right-6 w-14 h-14 bg-okinawa-coral text-white rounded-full shadow-lg text-2xl z-50"><i class="fas fa-plus"></i></button>
+        </div>
+
+        <div v-if="currentTab === 'expenses'">
+            <div class="bg-white rounded-2xl p-5 shadow-sm mb-4 text-center">
+                <p class="text-muji-light text-sm">總花費</p>
+                <p class="text-3xl font-bold text-okinawa-blue">¥ {{ totalExpenses.toLocaleString() }}</p>
+            </div>
+            <div v-if="expenses.length === 0" class="flex flex-col items-center justify-center py-10 text-muji-light">
+                <div class="text-5xl mb-3 opacity-80">💸🐳</div>
+                <p>目前還沒有任何花費紀錄哦！</p>
+            </div>
+            <div class="space-y-3">
+                <div v-for="(exp, index) in expenses" :key="index" class="bg-white rounded-xl p-3 shadow-sm flex justify-between items-center">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-muji-bg rounded-full flex items-center justify-center text-muji-text"><i :class="exp.icon"></i></div>
+                        <div>
+                            <p class="font-bold text-sm">{{ exp.name }}</p>
+                            <p class="text-xs text-muji-light">{{ exp.date }} · {{ exp.method }}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <p class="font-bold text-red-500">-¥ {{ exp.amount }}</p>
+                        <button @click="removeExpense(index)" class="text-gray-300 hover:text-red-500 transition px-2"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                </div>
+            </div>
+            <button @click="showAddExpense = true" class="fixed bottom-6 right-6 w-14 h-14 bg-yellow-500 text-white rounded-full shadow-lg text-2xl z-50"><i class="fas fa-plus"></i></button>
+        </div>
+    </div>
+
+    <div v-if="showAddLuggage" class="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center px-4">
+        <div class="bg-white rounded-2xl p-5 w-full max-w-sm">
+            <h3 class="font-bold text-lg mb-4 text-muji-text">準備帶什麼去沖繩呢？ 🌺</h3>
+            <input v-model="newLuggageName" type="text" placeholder="例如：護照、防曬乳..." class="w-full bg-muji-bg rounded-xl p-3 mb-5 focus:outline-none">
+            <div class="flex space-x-3">
+                <button @click="showAddLuggage = false" class="flex-1 bg-gray-200 text-muji-text py-3 rounded-xl font-bold">取消</button>
+                <button @click="addLuggageItem" class="flex-1 bg-okinawa-teal text-white py-3 rounded-xl font-bold">確認新增</button>
+            </div>
+        </div>
+    </div>
+    
+    <div v-if="showAddShopping" class="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center px-4">
+        <div class="bg-white rounded-2xl p-5 w-full max-w-sm">
+            <h3 class="font-bold text-lg mb-4 text-muji-text">新增想買的戰利品 🛍️</h3>
+            <input v-model="newShoppingName" type="text" placeholder="輸入商品名稱" class="w-full bg-muji-bg rounded-xl p-3 mb-5 focus:outline-none">
+            <div class="flex space-x-3">
+                <button @click="showAddShopping = false" class="flex-1 bg-gray-200 text-muji-text py-3 rounded-xl font-bold">取消</button>
+                <button @click="addShoppingItem" class="flex-1 bg-okinawa-coral text-white py-3 rounded-xl font-bold">確認新增</button>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="showAddExpense" class="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center px-4">
+        <div class="bg-white rounded-2xl p-5 w-full max-w-sm">
+            <h3 class="font-bold text-lg mb-4 text-muji-text">記下一筆花費 💰</h3>
+            <input v-model="newExpenseData.name" type="text" placeholder="項目名稱 (例如: 午餐)" class="w-full bg-muji-bg rounded-xl p-3 mb-3 focus:outline-none">
+            <input v-model="newExpenseData.amount" type="number" placeholder="金額 (日幣)" class="w-full bg-muji-bg rounded-xl p-3 mb-3 focus:outline-none">
+            <select v-model="newExpenseData.method" class="w-full bg-muji-bg rounded-xl p-3 mb-5 focus:outline-none">
+                <option value="現金">現金</option>
+                <option value="信用卡">信用卡</option>
+            </select>
+            <div class="flex space-x-3">
+                <button @click="showAddExpense = false" class="flex-1 bg-gray-200 text-muji-text py-3 rounded-xl font-bold">取消</button>
+                <button @click="addExpenseItem" class="flex-1 bg-yellow-500 text-white py-3 rounded-xl font-bold">確認新增</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { createApp } = Vue;
+
+    createApp({
+        data() {
+            return {
+                currentTab: 'itinerary',
+                selectedDate: '03/14',
+                jpy: 1000,
+                twd: 213,
+                exchangeRate: 0.213,
+                
+                // 行李清單資料
+                showAddLuggage: false,
+                newLuggageName: '',
+                luggageList: [
+                    { name: '護照 🛂', checked: false },
+                    { name: '日幣現金 💴', checked: false },
+                    { name: '網卡 / eSIM 📱', checked: false }
+                ],
+
+                showAddShopping: false,
+                newShoppingName: '',
+                showAddExpense: false,
+                newExpenseData: { name: '', amount: '', method: '現金' },
+
+                days: [
+                    { date: '03/14', weekday: 'Sat', displayDate: '14' },
+                    { date: '03/15', weekday: 'Sun', displayDate: '15' },
+                    { date: '03/16', weekday: 'Mon', displayDate: '16' },
+                    { date: '03/17', weekday: 'Tue', displayDate: '17' }
+                ],
+                // 完整行程資料 (完全保留)
+                itineraryData: {
+                    '03/14': [
+                        { time: '06:35', title: '虎航班機 IT230 起飛', type: 'flight', desc: '03:35 抵達桃園機場，08:55 抵達那霸機場 (OKA)' },
+                        { transit: '搭乘單軌電車前往國際通', transitIcon: 'fas fa-train' },
+                        { time: '12:00', title: '琉裝スタジオ ちゅら美人', category: '景點', duration: '1小時', desc: '琉裝體驗開始，13:00 包車開始', nav: '琉裝スタジオ ちゅら美人' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '13:15', title: '波上宮', category: '景點', duration: '30分', nav: '波上宮' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '14:05', title: '西來院 (達磨寺)', category: '景點', duration: '30分', nav: '西來院 (達磨寺)' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '14:50', title: '返回琉裝體驗館', category: '景點', duration: '30分', desc: '結束體驗', nav: '琉裝スタジオ ちゅら美人' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '15:55', title: 'COSTCO 沖繩店', category: '購物', duration: '1小時', nav: 'COSTCO 沖繩店' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '18:50', title: '返回民宿', category: '住宿', desc: '久茂地2丁目17-5', nav: '那覇市久茂地2丁目17-5' }
+                    ],
+                    '03/15': [
+                        { time: '08:00', title: '出發 (包車10小時)', category: '其他', nav: '那覇市久茂地2丁目17-5' },
+                        { transit: '車程約 50 min', transitIcon: 'fas fa-car' },
+                        { time: '08:50', title: '萬座毛 象鼻岩', category: '景點', duration: '30分', nav: '萬座毛' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '10:20', title: '沖繩美麗海水族館', category: '景點', duration: '1小時', nav: '沖繩美麗海水族館' },
+                        { transit: '步行/車程', transitIcon: 'fas fa-walking' },
+                        { time: '11:30', title: 'Ocean View Restaurant Inoh', category: '美食', duration: '1小時', desc: '午餐時間', nav: 'Ocean View Restaurant Inoh' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '13:05', title: '古宇利海洋塔', category: '景點', duration: '30分', nav: '古宇利海洋塔' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '14:50', title: 'AEON MALL 永旺夢樂城', category: '購物', duration: '1.5小時', nav: 'AEON MALL 沖繩來客夢' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '16:30', title: '美國村', category: '景點', duration: '1小時', nav: '沖繩美國村' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '18:10', title: '返回民宿', category: '住宿', nav: '那覇市久茂地2丁目17-5' }
+                    ],
+                    '03/16': [
+                        { time: '08:00', title: '出發 (包車10小時)', category: '其他', nav: '那覇市久茂地2丁目17-5' },
+                        { transit: '車程約 10 min', transitIcon: 'fas fa-car' },
+                        { time: '08:10', title: '泊港魚市場', category: '美食', duration: '1小時', desc: '早起吃海鮮', nav: '泊港魚市場' },
+                        { transit: '車程約 45 min', transitIcon: 'fas fa-car' },
+                        { time: '09:55', title: '美麗草莓 南城溫室', category: '景點', duration: '1小時', desc: '採草莓吃到飽', nav: '美らイチゴ 南城ハウス' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '11:40', title: '玉泉洞 / 文化王國', category: '景點', duration: '1.5小時', nav: '沖繩世界文化王國' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '13:35', title: 'ASHIBINAA 沖繩 Outlet', category: '購物', duration: '1小時', nav: 'ASHIBINAA 沖繩 Outlet' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '14:40', title: 'IIAS 沖繩豐崎', category: '購物', duration: '1小時', nav: 'iias 沖繩豐崎' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '15:50', title: '瀨長島展望區', category: '景點', duration: '1小時', nav: '瀨長島' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '17:00', title: '漫畫倉庫 那霸店', category: '購物', duration: '1小時', nav: '漫畫倉庫 那霸店' },
+                        { transit: '包車車程', transitIcon: 'fas fa-car' },
+                        { time: '18:15', title: '返回民宿', category: '住宿', desc: '稍作休息', nav: '那覇市久茂地2丁目17-5' },
+                        { transit: '步行/車程', transitIcon: 'fas fa-walking' },
+                        { time: '18:30', title: '燒肉王 那霸久茂地店', category: '美食', desc: '確定預約', nav: '焼肉きんぐ 那覇久茂地店' }
+                    ],
+                    '03/17': [
+                        { time: '上午', title: '自由活動', category: '其他', desc: '睡到自然醒，附近補貨' },
+                        { transit: '搭乘單軌電車前往機場', transitIcon: 'fas fa-train' },
+                        { time: '13:45', title: '抵達那霸機場 (OKA)', category: '航班', desc: '辦理登機手續，建議起飛前 2.5 小時抵達', nav: '那霸機場' },
+                        { time: '17:35', title: '搭乘 JX303 返回', type: 'flight', desc: '抵達臺中國際機場 (RMQ)' }
+                    ]
+                },
+                shoppingList: [],
+                expenses: []
+            }
+        },
+        computed: {
+            filteredItinerary() { return this.itineraryData[this.selectedDate] || []; },
+            totalExpenses() { return this.expenses.reduce((sum, exp) => sum + Number(exp.amount), 0); }
+        },
+        methods: {
+            calcTwd() { this.twd = Math.round(this.jpy * this.exchangeRate); },
+            calcJpy() { this.jpy = Math.round(this.twd / this.exchangeRate); },
+            
+            // 行李清單方法
+            addLuggageItem() {
+                if(this.newLuggageName.trim() === '') return alert('請輸入行李項目');
+                this.luggageList.push({ name: this.newLuggageName, checked: false });
+                this.newLuggageName = '';
+                this.showAddLuggage = false;
+            },
+            removeLuggage(index) {
+                if(confirm('確定要刪除這個行李項目嗎？')) this.luggageList.splice(index, 1);
+            },
+
+            // 購物清單方法
+            removeShopping(index) {
+                if(confirm('確定要刪除這個物品嗎？')) this.shoppingList.splice(index, 1);
+            },
+            addShoppingItem() {
+                if(this.newShoppingName.trim() === '') return alert('請輸入商品名稱');
+                this.shoppingList.push({ name: this.newShoppingName, img: '' });
+                this.newShoppingName = ''; 
+                this.showAddShopping = false; 
+            },
+            
+            // 花費清單方法
+            removeExpense(index) {
+                if(confirm('確定要刪除這筆花費紀錄嗎？')) this.expenses.splice(index, 1);
+            },
+            addExpenseItem() {
+                if(this.newExpenseData.name.trim() === '' || !this.newExpenseData.amount) return alert('請輸入名稱與金額');
+                let today = new Date();
+                let dateStr = String(today.getMonth() + 1).padStart(2, '0') + '/' + String(today.getDate()).padStart(2, '0');
+                this.expenses.push({ 
+                    name: this.newExpenseData.name, 
+                    amount: this.newExpenseData.amount, 
+                    date: dateStr, 
+                    method: this.newExpenseData.method, 
+                    icon: 'fas fa-yen-sign' 
+                });
+                this.newExpenseData = { name: '', amount: '', method: '現金' };
+                this.showAddExpense = false;
+            }
+        }
+    }).mount('#app');
+</script>
+
+</body>
+</html>
